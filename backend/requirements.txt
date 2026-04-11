@@ -1,0 +1,10 @@
+Flask>=2.3,<3
+python-dotenv>=0.21
+
+pandas
+numpy
+scikit-learn
+mysql-connector-python
+python-dotenv
+matplotlib
+
