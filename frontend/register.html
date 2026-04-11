@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register — Finance Intelligence</title>
+  <style>
+    :root{--bg:#000;--green1:#00ff6a;--green2:#00d455;--muted:#9cffb6}
+    *{box-sizing:border-box}
+    body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 300px at 10% 20%, rgba(0,255,106,0.03), transparent), var(--bg);font-family:Inter;color:#eafff0}
+
+    .stage{position:relative;width:520px;max-width:94%;padding:28px;border-radius:16px;background:rgba(0,0,0,0.6);border:1px solid rgba(0,255,106,0.1);box-shadow:0 20px 60px rgba(0,0,0,0.7)}
+
+    .logo{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,var(--green1),var(--green2));color:#022;margin-bottom:12px}
+
+    form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .full{grid-column:1/-1}
+    label{font-size:12px;color:rgba(255,255,255,0.8)}
+    .input-row{position:relative}
+    input{width:100%;padding:12px 40px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:inherit;outline:none}
+    .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--green1)}
+    .eye{position:absolute;right:10px;top:8px;color:var(--green1);cursor:pointer}
+
+    .strength{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+    .strength-bar{flex:1;height:10px;border-radius:6px;background:#111;overflow:hidden}
+    .strength-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ff6a6a,#00ff6a);transition:.2s}
+    #strength-text{width:120px;text-align:right;font-size:12px;color:var(--muted)}
+
+    .btn{grid-column:1/-1;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--green1),var(--green2));font-weight:700;color:#022;cursor:pointer}
+    .msg{grid-column:1/-1;min-height:28px;font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+      <div class="logo">FI</div>
+      <div>
+        <h2 style="margin:0;color:var(--green1)">Create Account</h2>
+        <div style="color:var(--muted)">Secure signup • Groww theme</div>
+      </div>
+    </div>
+
+    <!-- FIXED FORM WITH UNIQUE IDs -->
+    <form onsubmit="return handleRegister(event)">
+      <div class="input-row full">
+        <label>Full name</label>
+        <span class="ic">👤</span>
+        <input id="reg_name" type="text" required placeholder="Your full name" />
+      </div>
+
+      <div class="input-row">
+        <label>Email</label>
+        <span class="ic">📧</span>
+        <input id="reg_email" type="email" required placeholder="you@domain.com" />
+      </div>
+
+      <div class="input-row">
+        <label>Password</label>
+        <span class="ic">🔒</span>
+        <input id="reg_password" type="password" required placeholder="Create password" oninput="updateStrength(this.value)" />
+        <div class="eye" onclick="toggle('reg_password')">👁</div>
+      </div>
+
+      <div class="input-row">
+        <label>Confirm password</label>
+        <span class="ic">✔</span>
+        <input id="reg_confirm" type="password" required placeholder="Repeat password" />
+        <div class="eye" onclick="toggle('reg_confirm')">👁</div>
+      </div>
+
+      <div class="strength">
+        <div class="strength-bar"><i id="bar"></i></div>
+        <div id="strength-text">Too weak</div>
+      </div>
+
+      <div class="msg" id="reg_msg"></div>
+
+      <button class="btn" type="submit" id="reg_btn">Create account</button>
+    </form>
+
+    <div style="text-align:center;margin-top:10px">
+      <a href="login.html" style="color:#00ff6a;font-weight:700">Already have an account?</a>
+    </div>
+  </div>
+
+<script>
+function toggle(id){
+  const el=document.getElementById(id);
+  el.type = el.type==='password' ? 'text' : 'password';
+}
+
+function updateStrength(v){
+  let s=0;
+  if(v.length>=8) s++;
+  if(/[A-Z]/.test(v)) s++;
+  if(/[0-9]/.test(v)) s++;
+  if(/[^A-Za-z0-9]/.test(v)) s++;
+  if(v.length>=12) s++;
+
+  document.getElementById('bar').style.width=(s*20)+'%';
+  document.getElementById('strength-text').innerText =
+    ['Too weak','Weak','Okay','Good','Strong','Very strong'][s];
+}
+
+async function handleRegister(e){
+  e.preventDefault();
+
+  const name = reg_name.value.trim();
+  const email = reg_email.value.trim();
+  const pass = reg_password.value;
+  const confirm = reg_confirm.value;
+  const msg = document.getElementById("reg_msg");
+  const btn = document.getElementById("reg_btn");
+
+  msg.innerHTML = "";
+
+  if(pass !== confirm){
+    msg.innerHTML = "<div style='color:#ff6a6a'>Passwords do not match</div>";
+    return false;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Creating...";
+
+  try {
+    const res = await fetch("http://127.0.0.1:5000/api/register", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ name, email, password: pass })
+    });
+
+    const data = await res.json();
+    console.log("REGISTER RESPONSE:", data);
+
+    if(data.status === "success"){
+      msg.innerHTML = "<div style='color:#00ff6a'>Account created! Redirecting...</div>";
+      setTimeout(()=> location.href="login.html", 800);
+    }
+    else {
+      msg.innerHTML = "<div style='color:#ff6a6a'>" + (data.message || "Registration failed") + "</div>";
+    }
+  }
+  catch(err){
+    msg.innerHTML = "<div style='color:#ff6a6a'>Network error</div>";
+    console.error("REGISTER ERROR:", err);
+  }
+
+  btn.disabled = false;
+  btn.innerText = "Create account";
+  return false;
+}
+</script>
+
+</body>
+</html>

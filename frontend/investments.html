@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Investments — Finance Intelligence</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#000;
+  --panel:#0b0b0b;
+  --accent:#00ff6a;
+  --accent2:#00d455;
+  --text:#e9fff0;
+  --muted:#8af7b0;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+}
+.app{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{
+  width:240px;
+  background:#020202;
+  padding:20px;
+  border-right:1px solid rgba(0,255,106,.1);
+}
+.logo{
+  font-size:22px;
+  font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  margin-bottom:20px;
+}
+.menu-item{
+  padding:12px;
+  border-radius:8px;
+  margin-bottom:6px;
+  cursor:pointer;
+  color:var(--muted);
+}
+.menu-item:hover{background:rgba(0,255,106,.08);color:var(--accent)}
+.active{background:rgba(0,255,106,.16);color:var(--accent);border-left:4px solid var(--accent)}
+
+/* Main */
+.main{flex:1;padding:24px}
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+}
+.btn{
+  padding:10px 14px;
+  border:none;
+  border-radius:10px;
+  font-weight:700;
+  cursor:pointer;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  color:#022;
+}
+
+/* Cards */
+.card{
+  background:var(--panel);
+  padding:20px;
+  border-radius:16px;
+  border:1px solid rgba(0,255,106,.08);
+  margin-bottom:20px;
+}
+
+/* Table */
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,td{
+  padding:12px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  font-size:14px;
+}
+th{color:var(--muted)}
+.amount{color:var(--accent);font-weight:700}
+.muted{color:var(--muted)}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="logo">Finance Intelligence</div>
+  <div class="menu-item" onclick="go('dashboard.html')">🏠 Dashboard</div>
+  <div class="menu-item" onclick="go('transactions.html')">📁 Transactions</div>
+  <div class="menu-item active">💼 Investments</div>
+  <div class="menu-item" onclick="go('insights.html')">📊 Insights</div>
+  <div class="menu-item" onclick="go('suggestions.html')">💡 Suggestions</div>
+
+  <div class="menu-item" onclick="go('settings.html')">⚙ Settings</div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+<div class="header">
+  <div>
+    <div style="font-size:22px;font-weight:700">💼 Investments</div>
+    <div class="muted">Analysis of your investments</div>
+  </div>
+  <button class="btn" onclick="logout()">Logout</button>
+</div>
+
+<!-- Charts -->
+<div class="card">
+  <h3 style="color:var(--accent)">📈 Investment Over Time</h3>
+  <canvas id="investmentLine"></canvas>
+</div>
+
+<div class="card">
+  <h3 style="color:var(--accent)">📊 Investment Distribution</h3>
+  <canvas id="investmentBar"></canvas>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <h3 style="color:var(--accent)">📄 Investment Transactions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody id="investmentTable">
+      <tr><td colspan="3" class="muted">Loading…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+</div>
+
+<script>
+function go(p){ location.href=p; }
+
+const user = JSON.parse(localStorage.getItem("user"));
+if(!user || !user.id) location.href="login.html";
+
+function logout(){
+  localStorage.clear();
+  location.href="login.html";
+}
+
+let lineChart = null;
+let barChart = null;
+
+async function loadInvestments(){
+  const tbody = document.getElementById("investmentTable");
+
+  const res = await fetch(
+    `http://127.0.0.1:5000/api/investments?user_id=${user.id}`
+  );
+  const data = await res.json();
+  const investments = data.investments || [];
+
+  tbody.innerHTML = "";
+
+  if(investments.length === 0){
+    tbody.innerHTML =
+      "<tr><td colspan='3'>No investments found</td></tr>";
+    return;
+  }
+
+  const dates = [];
+  const amounts = [];
+  const distribution = {};
+
+  investments.forEach(i=>{
+    dates.push(i.tx_date);
+    amounts.push(Number(i.amount));
+
+    const key = i.description || "Investment";
+    distribution[key] = (distribution[key] || 0) + Number(i.amount);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i.tx_date}</td>
+      <td>${i.description || "Investment"}</td>
+      <td class="amount">₹${Number(i.amount).toLocaleString()}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Line chart
+  if(lineChart) lineChart.destroy();
+  lineChart = new Chart(investmentLine,{
+    type:"line",
+    data:{
+      labels:dates.reverse(),
+      datasets:[{
+        label:"Investment Amount",
+        data:amounts.reverse(),
+        borderColor:"#00ff6a",
+        backgroundColor:"rgba(0,255,106,0.12)",
+        fill:true,
+        tension:.3
+      }]
+    }
+  });
+
+  // Bar chart
+  if(barChart) barChart.destroy();
+  barChart = new Chart(investmentBar,{
+    type:"bar",
+    data:{
+      labels:Object.keys(distribution),
+      datasets:[{
+        label:"Amount Invested",
+        data:Object.values(distribution),
+        backgroundColor:"#00d455"
+      }]
+    }
+  });
+}
+
+loadInvestments();
+</script>
+
+</body>
+</html>

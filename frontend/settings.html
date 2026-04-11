@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — Finance Intelligence</title>
+
+<style>
+:root{
+  --bg:#000; --panel:#070707; --accent:#00ff6a; --accent2:#00d455;
+  --muted:#9cffb6; --text:#e9fff0;
+}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter}
+
+.wrapper{display:flex;min-height:100vh}
+
+/* sidebar */
+.sidebar{
+  width:260px;padding:24px;background:#020202;border-right:1px solid rgba(0,255,106,0.06);
+  display:flex;flex-direction:column;gap:18px
+}
+.logo{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent}
+.menu-item{padding:10px;border-radius:10px;color:var(--muted);cursor:pointer}
+.menu-item:hover{background:rgba(0,255,106,0.04);color:var(--accent)}
+.active{background:rgba(0,255,106,0.12);border-left:4px solid var(--accent)}
+
+.main{flex:1;padding:24px}
+
+/* settings */
+.card{
+  background:var(--panel);padding:18px;border-radius:12px;
+  border:1px solid rgba(0,255,106,0.1);margin-bottom:20px;
+}
+.input-box{
+  width:100%;padding:10px;background:#111;border-radius:10px;border:1px solid rgba(255,255,255,0.05);
+  color:var(--text);margin-top:6px;margin-bottom:10px;
+}
+.btn{
+  padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border:none;color:#012;font-weight:700;cursor:pointer;
+}
+
+@media(max-width:900px){
+  .sidebar{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<div class="sidebar">
+  <div class="logo">Finance Intelligence</div>
+  <div class="menu-item" onclick="go('dashboard.html')">🏠 Dashboard</div>
+  <div class="menu-item" onclick="go('transactions.html')">📁 Transactions</div>
+  <div class="menu-item" onclick="go('insights.html')">📊 Insights</div>
+  <div class="menu-item" onclick="go('investments.html')">💼 Investments</div>
+  <div class="menu-item active">⚙ Settings</div>
+</div>
+
+<div class="main">
+
+  <h1>Settings</h1>
+
+  <!-- Profile -->
+  <div class="card">
+    <h3 style="color:var(--accent)">Profile Info</h3>
+
+    <label>Name</label>
+    <input id="name" class="input-box">
+
+    <label>Email</label>
+    <input id="email" class="input-box">
+
+    <button class="btn" onclick="saveProfile()">Save Changes</button>
+  </div>
+
+  <!-- Password -->
+  <div class="card">
+    <h3 style="color:var(--accent)">Change Password</h3>
+
+    <label>New Password</label>
+    <input id="newpass" type="password" class="input-box">
+
+    <button class="btn" onclick="changepass()">Update Password</button>
+  </div>
+
+  <!-- Theme -->
+  <div class="card">
+    <h3 style="color:var(--accent)">Theme</h3>
+    <button class="btn" onclick="toggleTheme()">Toggle Light/Dark</button>
+  </div>
+
+  <!-- Logout -->
+  <div class="card">
+    <button class="btn" onclick="logout()" style="width:100%;background:#ff5252">Logout</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+function go(p){ location.href=p; }
+
+const user = JSON.parse(localStorage.getItem("user"));
+if(!user) location.href="login.html";
+
+document.getElementById("name").value = user.name;
+document.getElementById("email").value = user.email;
+
+function saveProfile(){
+  user.name = document.getElementById("name").value;
+  user.email = document.getElementById("email").value;
+  localStorage.setItem("user", JSON.stringify(user));
+  alert("Profile updated!");
+}
+
+function changepass(){
+  alert("Password updated (demo only)");
+}
+
+function toggleTheme(){ document.body.classList.toggle("light"); }
+
+function logout(){
+  localStorage.clear();
+  location.href="login.html";
+}
+</script>
+
+</body>
+</html>

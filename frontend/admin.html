@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — Finance Intelligence</title>
+
+  <style>
+    :root{
+      --bg:#000;
+      --panel:#0b0b0b;
+      --accent:#00ff6a;
+      --accent2:#00d455;
+      --text:#e9fff0;
+      --muted:#8af7b0;
+      --danger:#ff6b6b;
+    }
+
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+    }
+
+    .wrap{
+      max-width:1200px;
+      margin:30px auto;
+      padding:20px;
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:24px;
+    }
+
+    .title{
+      font-size:24px;
+      font-weight:800;
+    }
+
+    .subtitle{
+      font-size:13px;
+      color:var(--muted);
+      margin-top:4px;
+    }
+
+    .btn{
+      padding:10px 14px;
+      border:none;
+      border-radius:10px;
+      font-weight:700;
+      cursor:pointer;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      color:#022;
+    }
+
+    .table-card{
+      background:var(--panel);
+      padding:20px;
+      border-radius:16px;
+      border:1px solid rgba(0,255,106,0.12);
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:10px;
+    }
+
+    th,td{
+      padding:12px;
+      text-align:left;
+      font-size:14px;
+    }
+
+    th{
+      color:var(--muted);
+      border-bottom:1px solid rgba(255,255,255,0.08);
+    }
+
+    td{
+      border-bottom:1px solid rgba(255,255,255,0.04);
+    }
+
+    .role{
+      font-weight:700;
+      color:var(--accent);
+    }
+
+    .del-btn{
+      background:transparent;
+      border:1px solid var(--danger);
+      color:var(--danger);
+      padding:6px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    .del-btn:hover{
+      background:rgba(255,107,107,0.1);
+    }
+
+    .muted{
+      color:var(--muted);
+      font-size:13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<script>
+/* 🔐 Block non-admins */
+if(localStorage.getItem("role") !== "admin"){
+  alert("Unauthorized access");
+  location.href = "dashboard.html";
+}
+</script>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="title">🛡 Admin Dashboard</div>
+      <div class="subtitle">System overview & user management</div>
+    </div>
+    <button class="btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Users -->
+  <div class="table-card">
+    <div style="font-size:18px;font-weight:700;margin-bottom:6px">
+      Registered Users
+    </div>
+    <div class="muted">Admin can view and remove users</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="userTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+async function loadUsers(){
+  const res = await fetch("http://127.0.0.1:5000/api/admin/users", {
+    headers:{
+      "Authorization":"Bearer " + localStorage.getItem("token"),
+      "X-Role":localStorage.getItem("role")
+    }
+  });
+  const data = await res.json();
+  if(data.status !== "success") return;
+
+  const tbody = document.getElementById("userTable");
+  tbody.innerHTML = "";
+
+  data.users.forEach(u=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${u.id}</td>
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td class="role">${u.role}</td>
+      <td>
+        ${u.role === "admin"
+          ? "<span class='muted'>Protected</span>"
+          : `<button class="del-btn" onclick="delUser(${u.id})">Delete</button>`
+        }
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function delUser(id){
+  if(!confirm("Delete this user?")) return;
+
+  await fetch("http://127.0.0.1:5000/api/admin/delete-user/" + id,{
+    method:"DELETE",
+    headers:{
+      "Authorization":"Bearer " + localStorage.getItem("token"),
+      "X-Role":localStorage.getItem("role")
+    }
+  });
+
+  loadUsers();
+}
+
+function logout(){
+  localStorage.clear();
+  location.href = "login.html";
+}
+
+loadUsers();
+</script>
+
+</body>
+</html>

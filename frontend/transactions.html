@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Transactions — Finance Intelligence</title>
+
+  <style>
+    :root {
+      --bg: #000;
+      --panel: #070707;
+      --accent: #00ff6a;
+      --accent2: #00d455;
+      --muted: #9cffb6;
+      --text: #e9fff0;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 240px;
+      background: #020202;
+      border-right: 1px solid rgba(0, 255, 106, 0.06);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: 0.3s;
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .menu-item {
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: .2s;
+      font-size: 15px;
+    }
+
+    .menu-item:hover {
+      background: rgba(0, 255, 106, 0.06);
+      color: var(--accent);
+    }
+
+    .active {
+      background: rgba(0, 255, 106, 0.12);
+      border-left: 4px solid var(--accent);
+      color: var(--accent);
+    }
+
+    /* MAIN */
+    .main {
+      flex: 1;
+      padding: 26px;
+      overflow-y: auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* TRANSACTION TABLE */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #0b0b0b;
+      border: 1px solid rgba(0, 255, 106, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(0, 255, 106, 0.06);
+      font-size: 14px;
+    }
+
+    th {
+      background: rgba(0, 255, 106, 0.08);
+      color: var(--accent);
+      text-align: left;
+    }
+
+    tr:hover {
+      background: rgba(0, 255, 106, 0.04);
+    }
+
+    .debit {
+      color: #ff8888;
+      font-weight: 700;
+    }
+
+    .credit {
+      color: #00ff6a;
+      font-weight: 700;
+    }
+
+    /* TOGGLE SIDEBAR BUTTON */
+    .toggle-btn {
+      padding: 10px;
+      background: var(--accent);
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      color: #022;
+      margin-left: -10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="logo">Finance Intelligence</div>
+
+      <div class="menu-item" onclick="goPage('dashboard.html')">🏠 Dashboard</div>
+      <div class="menu-item active" onclick="goPage('transactions.html')">📁 Transactions</div>
+      <div class="menu-item" onclick="goPage('insights.html')">📊 Insights</div>
+      <div class="menu-item" onclick="goPage('investments.html')">💼 Investments</div>
+      <div class="menu-item" onclick="go('suggestions.html')">💡 Suggestions</div>
+
+      <div class="menu-item" onclick="goPage('settings.html')">⚙ Settings</div>
+
+      <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <div class="header">
+        <h2>📁 All Transactions</h2>
+        <h3 id="username" style="color:var(--accent)"></h3>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Amount ₹</th>
+          </tr>
+        </thead>
+        <tbody id="txTable"></tbody>
+      </table>
+
+    </div>
+  </div>
+
+  <script>
+    function goPage(p) { location.href = p; }
+
+    function toggleSidebar() {
+      const s = document.getElementById("sidebar");
+      s.style.width = s.style.width === "70px" ? "240px" : "70px";
+    }
+
+    /* USER CHECK */
+    const u = JSON.parse(localStorage.getItem("user"));
+    if (!u) { location.href = "login.html"; }
+
+    document.getElementById("username").innerText = u.name;
+
+    /* LOAD TRANSACTIONS */
+    async function loadTransactions() {
+      const res = await fetch(`http://127.0.0.1:5000/api/transactions?user_id=${u.id}`);
+      const data = await res.json();
+
+      if (data.status !== "success") return;
+
+      const tb = document.getElementById("txTable");
+      tb.innerHTML = "";
+
+      data.transactions.forEach(t => {
+        tb.innerHTML += `
+          <tr>
+            <td>${t.tx_date || "-"}</td>
+            <td>${t.description}</td>
+            <td>${t.category || "Others"}</td>
+            <td class="${t.type === "debit" ? "debit" : "credit"}">${t.type}</td>
+            <td class="${t.type === "debit" ? "debit" : "credit"}">₹${t.amount}</td>
+          </tr>
+        `;
+      });
+    }
+
+    loadTransactions();
+  </script>
+
+</body>
+</html>

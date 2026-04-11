@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finance Intelligence — Dashboard</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root{
+      --bg:#000;
+      --panel:#0b0b0b;
+      --accent:#00ff6a;
+      --accent2:#00d455;
+      --text:#e9fff0;
+      --muted:#8af7b0;
+      --danger:#ff6b6b;
+    }
+
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+      overflow:hidden;
+    }
+
+    .app{display:flex;height:100vh}
+
+    /* Sidebar */
+    .sidebar{
+      width:240px;
+      background:#020202;
+      padding:20px;
+      border-right:1px solid rgba(0,255,106,0.1);
+      transition:.3s;
+    }
+
+    .sidebar.hidden{
+      width:0;
+      padding:0;
+      overflow:hidden;
+    }
+
+    .logo{
+      font-size:24px;
+      font-weight:800;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      background-clip:text;
+      -webkit-background-clip:text;
+      color:transparent;
+      -webkit-text-fill-color:transparent;
+      margin-bottom:20px;
+    }
+
+    .menu-item{
+      padding:12px;
+      border-radius:8px;
+      margin-bottom:6px;
+      cursor:pointer;
+      color:var(--muted);
+      transition:.2s;
+    }
+
+    .menu-item:hover{
+      background:rgba(0,255,106,0.08);
+      color:var(--accent);
+    }
+
+    .active{
+      background:rgba(0,255,106,0.16);
+      color:var(--accent);
+      border-left:4px solid var(--accent);
+    }
+
+    /* Main area */
+    .main{
+      flex:1;
+      padding:20px;
+      overflow:auto;
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .toggle-btn{
+      background:none;
+      border:none;
+      color:var(--accent);
+      font-size:26px;
+      cursor:pointer;
+      margin-right:10px;
+    }
+
+    .btn{
+      padding:10px 14px;
+      border:none;
+      border-radius:10px;
+      font-weight:700;
+      cursor:pointer;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      color:#022;
+    }
+
+    .cards{
+      margin-top:20px;
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:18px;
+    }
+
+    .card{
+      background:var(--panel);
+      padding:20px;
+      border-radius:14px;
+      border:1px solid rgba(0,255,106,0.08);
+    }
+
+    .card-value{
+      font-size:24px;
+      font-weight:800;
+      color:var(--accent);
+    }
+
+    .muted{
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .trend-up{color:var(--danger);font-weight:700}
+    .trend-down{color:var(--accent);font-weight:700}
+    .trend-flat{color:var(--muted)}
+
+    .chart-card{
+      background:#0d0d0d;
+      margin-top:20px;
+      padding:16px;
+      border-radius:14px;
+      border:1px solid rgba(0,255,106,0.1);
+    }
+
+    .chart-card canvas{
+      max-height:260px;
+      width:100%;
+    }
+
+    .upload{
+      margin-top:25px;
+      border:1px dashed rgba(0,255,106,0.25);
+      padding:18px;
+      border-radius:14px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="logo">Finance Intelligence</div>
+
+    <div class="menu-item active" onclick="go('dashboard.html')">🏠 Dashboard</div>
+    <div class="menu-item" onclick="go('transactions.html')">📁 Transactions</div>
+    <div class="menu-item" onclick="go('investments.html')">💼 Investments</div>
+    <div class="menu-item" onclick="go('insights.html')">📊 Insights</div>
+    <div class="menu-item" onclick="go('suggestions.html')">💡 Suggestions</div>
+
+    <div class="menu-item" onclick="go('settings.html')">⚙ Settings</div>
+    <div class="menu-item" id="adminMenu" style="display:none" onclick="go('admin.html')">🛡 Admin Panel</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <div class="header">
+      <div style="display:flex;align-items:center;">
+        <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div style="font-size:22px;font-weight:700">
+            Welcome, <span id="username">User</span> 👋
+          </div>
+          <div class="muted">Your financial summary</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn" onclick="toggleTheme()">🌓</button>
+        <button class="btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="cards">
+      <div class="card">
+        <div class="card-value" id="incomeValue">₹0</div>
+        Total Income
+      </div>
+
+      <div class="card">
+        <div class="card-value" id="expenseValue">₹0</div>
+        Total Expenses
+        <div id="trendInfo" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-value" id="investmentValue">₹0</div>
+        Investments
+      </div>
+
+      <div class="card">
+        <div class="card-value" id="savingsValue">₹0</div>
+        Savings
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-card">
+      <canvas id="pieChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <canvas id="lineChart"></canvas>
+    </div>
+
+    <!-- Upload -->
+    <div class="upload">
+      <input type="file" id="bankFile" accept=".pdf,.csv">
+      <button class="btn" onclick="uploadStatement()">Upload Statement</button>
+      <div id="uploadStatus" class="muted"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------------- BASIC NAV & AUTH ---------------- */
+
+function go(p){
+  location.href = p;
+}
+
+function toggleSidebar(){
+  document.getElementById("sidebar").classList.toggle("hidden");
+}
+
+function logout(){
+  localStorage.clear();
+  location.href = "login.html";
+}
+
+/* ---------------- USER & ROLE ---------------- */
+
+let user = {};
+try{
+  user = JSON.parse(localStorage.getItem("user")) || {};
+}catch(e){
+  user = {};
+}
+
+if(!user.id){
+  location.href = "login.html";
+}
+
+document.getElementById("username").innerText = user.name || "User";
+
+const role = localStorage.getItem("role");
+if(role === "admin"){
+  document.getElementById("adminMenu").style.display = "block";
+}
+
+/* ---------------- THEME TOGGLE ---------------- */
+
+function toggleTheme(){
+  const isLight = document.body.classList.toggle("light-mode");
+  if(isLight){
+    document.documentElement.style.setProperty("--bg","#fff");
+    document.documentElement.style.setProperty("--text","#000");
+    document.documentElement.style.setProperty("--panel","#f4f4f4");
+    document.documentElement.style.setProperty("--muted","#4a7f5b");
+  }else{
+    document.documentElement.style.removeProperty("--bg");
+    document.documentElement.style.removeProperty("--text");
+    document.documentElement.style.removeProperty("--panel");
+    document.documentElement.style.removeProperty("--muted");
+  }
+}
+
+/* ---------------- CHART HELPERS ---------------- */
+
+let pieChartInstance = null;
+let lineChartInstance = null;
+
+function toNumber(val){
+  const num = Number(val);
+  if(isNaN(num)){
+    return 0;
+  }
+  return num;
+}
+
+/* ---------------- PIE CHART ---------------- */
+
+function updatePieChart(categoryData){
+  if(!categoryData || Object.keys(categoryData).length === 0){
+    categoryData = { "Others": 1 };
+  }
+
+  if(pieChartInstance){
+    pieChartInstance.destroy();
+  }
+
+  pieChartInstance = new Chart(document.getElementById("pieChart"),{
+    type:"pie",
+    data:{
+      labels:Object.keys(categoryData),
+      datasets:[{
+        data:Object.values(categoryData),
+        backgroundColor:[
+          "#ff6384","#36a2eb","#ffcd56",
+          "#4bc0c0","#9966ff","#ff9f40"
+        ]
+      }]
+    }
+  });
+}
+
+/* ---------------- WEEKLY TREND ---------------- */
+
+function calculateTrend(weeks){
+  if(!Array.isArray(weeks) || weeks.length < 2){
+    return "No previous data";
+  }
+
+  const current = toNumber(weeks[0].spend);
+  const previous = toNumber(weeks[1].spend);
+
+  if(previous === 0){
+    return "No comparison";
+  }
+
+  const percent = ((current - previous) / previous * 100).toFixed(1);
+
+  if(percent > 0){
+    return `<span class="trend-up">▲ ${percent}%</span> vs last week`;
+  }else if(percent < 0){
+    return `<span class="trend-down">▼ ${Math.abs(percent)}%</span> vs last week`;
+  }else{
+    return `<span class="trend-flat">➖ No change</span>`;
+  }
+}
+
+/* ---------------- LINE CHART ---------------- */
+
+function updateLineChart(weeklyData){
+  if(!Array.isArray(weeklyData) || weeklyData.length === 0){
+    weeklyData = [{ week:"N/A", spend:0 }];
+  }
+
+  if(lineChartInstance){
+    lineChartInstance.destroy();
+  }
+
+  const labels = weeklyData.map(w => w.week);
+  const values = weeklyData.map(w => toNumber(w.spend));
+
+  lineChartInstance = new Chart(document.getElementById("lineChart"),{
+    type:"line",
+    data:{
+      labels:labels,
+      datasets:[{
+        label:"₹ Weekly Spending",
+        data:values,
+        borderColor:"#00ff6a",
+        backgroundColor:"rgba(0,255,106,0.12)",
+        fill:true,
+        tension:0.3
+      }]
+    }
+  });
+
+  document.getElementById("trendInfo").innerHTML = calculateTrend(weeklyData);
+}
+
+/* ---------------- LOAD SUMMARY ---------------- */
+
+async function loadSummary(){
+  try{
+    const res = await fetch(`http://127.0.0.1:5000/api/summary?user_id=${user.id}`);
+    const data = await res.json();
+
+    if(data.status !== "success"){
+      return;
+    }
+
+    const s = data.summary;
+
+    const income = toNumber(s.income);
+    const expenses = toNumber(s.expenses);
+    const investments = toNumber(s.investments);
+    const savings = income - expenses;
+
+    document.getElementById("incomeValue").innerText = "₹" + income.toLocaleString();
+    document.getElementById("expenseValue").innerText = "₹" + expenses.toLocaleString();
+    document.getElementById("investmentValue").innerText = "₹" + investments.toLocaleString();
+    document.getElementById("savingsValue").innerText = "₹" + savings.toLocaleString();
+
+    updatePieChart(s.category_breakdown);
+    updateLineChart(s.weekly_spending);
+
+  }catch(err){
+    console.error("Failed to load summary", err);
+  }
+}
+
+/* ---------------- UPLOAD STATEMENT ---------------- */
+
+async function uploadStatement(){
+  const fileInput = document.getElementById("bankFile");
+  const status = document.getElementById("uploadStatus");
+
+  if(!fileInput.files.length){
+    alert("Please select a file");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  status.innerText = "Uploading...";
+
+  try{
+    const res = await fetch("http://127.0.0.1:5000/api/transactions/upload",{
+      method:"POST",
+      headers:{ "X-User-Id": String(user.id) },
+      body: formData
+    });
+
+    const data = await res.json();
+
+    if(data.status === "success"){
+      status.innerText = "Upload successful";
+      loadSummary();
+    }else{
+      status.innerText = "Upload failed";
+    }
+  }catch(err){
+    status.innerText = "Upload error";
+  }
+}
+
+/* ---------------- INIT ---------------- */
+loadSummary();
+</script>
+
+</body>
+</html>

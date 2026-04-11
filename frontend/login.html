@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login — Finance Intelligence</title>
+  <style>
+    :root{--bg:#020202;--green1:#00ff6a;--green2:#00d455;--muted:#98ffb8}
+    *{box-sizing:border-box}
+    body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 400px at 10% 10%, rgba(0,255,106,0.03), transparent), radial-gradient(900px 300px at 95% 90%, rgba(0,212,85,0.02), transparent), var(--bg);font-family:Inter,Segoe UI,Roboto,Arial;color:#eafff0}
+
+    .stage{position:relative;width:420px;max-width:95%;padding:28px;border-radius:16px;background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(255,255,255,0.02));border:1px solid rgba(0,255,106,0.08);box-shadow:0 20px 60px rgba(0,0,0,0.7)}
+
+    /* header */
+    .logo-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+    .logo{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,var(--green1),var(--green2));color:#022;box-shadow:0 12px 40px rgba(0,255,106,0.12);transform:translateY(0);animation:floaty 4s ease-in-out infinite}
+    @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    .brand-title{font-size:18px;font-weight:700}
+    .brand-sub{font-size:12px;color:var(--muted)}
+
+    /* form */
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-size:12px;color:rgba(255,255,255,0.75);display:block}
+    .input-row{position:relative}
+    input{width:100%;padding:12px 40px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;outline:none;transition:box-shadow .18s,border-color .18s}
+    input:focus{box-shadow:0 8px 30px rgba(0,255,106,0.06);border-color:rgba(0,255,106,0.28)}
+    .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:16px;color:var(--green1)}
+    .eye{position:absolute;right:8px;top:8px;padding:6px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer;color:var(--green1)}
+
+    .muted{font-size:12px;color:#9cffb6}
+
+    /* message */
+    .msg{min-height:28px}
+    .success{padding:8px;background:rgba(0,255,106,0.06);color:var(--green1);border-radius:8px;border:1px solid rgba(0,255,106,0.08)}
+    .error{padding:8px;background:rgba(255,0,60,0.04);color:#ff8aa8;border-radius:8px;border:1px solid rgba(255,0,60,0.06)}
+
+    /* button */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--green1),var(--green2));color:#012;cursor:pointer;font-weight:700;box-shadow:0 10px 30px rgba(0,255,106,0.14);transition:transform .12s}
+    .btn:active{transform:translateY(1px)}
+
+    .links{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+    .link{color:var(--green1);text-decoration:none;font-weight:700}
+
+    /* subtle particles */
+    .particle{position:absolute;border-radius:50%;filter:blur(18px);opacity:0.08}
+    .p1{width:200px;height:200px;background:linear-gradient(90deg,#00ff6a,#00d455);left:-40px;top:-60px}
+    .p2{width:120px;height:120px;background:linear-gradient(90deg,#00d455,#00ff6a);right:-40px;bottom:-40px}
+
+    /* shake animation for form on error */
+    .shake{animation:shake 360ms linear}
+    @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+
+    @media (max-width:420px){.stage{padding:18px;width:92%}}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="particle p1"></div>
+    <div class="particle p2"></div>
+
+    <div class="logo-row">
+      <div class="logo">FI</div>
+      <div>
+        <div class="brand-title">Finance Intelligence</div>
+        <div class="brand-sub">Secure access • Groww green theme</div>
+      </div>
+    </div>
+
+    <form onsubmit="return handleLogin(event)" id="loginForm">
+      <label>Email</label>
+      <div class="input-row">
+        <span class="ic">📧</span>
+        <input id="email" type="email" required placeholder="you@domain.com" />
+      </div>
+
+      <label>Password</label>
+      <div class="input-row">
+        <span class="ic">🔒</span>
+        <input id="password" type="password" required placeholder="Enter your password" />
+        <div class="eye" onclick="toggle('password')">👁</div>
+      </div>
+
+      <div class="msg" id="msg"></div>
+
+      <button class="btn" type="submit"><span>Sign in</span> <span>→</span></button>
+
+      <div class="links">
+        <a class="link" href="register.html">Create account</a>
+        <a class="link" href="#">Forgot?</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+  function toggle(id){
+    const el = document.getElementById(id);
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  async function handleLogin(e){
+    e.preventDefault();
+
+    const stage = document.getElementById('stage');
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const msg = document.getElementById('msg');
+
+    msg.innerHTML = '';
+
+    const btn = stage.querySelector('.btn');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = 'Loading...';
+
+    try{
+      const res = await fetch('http://127.0.0.1:5000/api/login',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email,password})
+      });
+
+      const data = await res.json();
+if(data.status === 'success'){
+  msg.innerHTML = '<div class="success">Welcome, '+(data.user?.name||'')+'</div>';
+
+  // ✅ STORE EVERYTHING REQUIRED
+  localStorage.setItem('user', JSON.stringify(data.user));
+  localStorage.setItem('token', data.token);          // 👈 ADD
+  localStorage.setItem('role', data.user.role);       // 👈 ADD
+  localStorage.setItem('userId', data.user.id);       // 👈 ADD
+
+  // redirect
+  setTimeout(()=> location.href='dashboard.html',700);
+}
+else {
+        msg.innerHTML = '<div class="error">'+(data.message || 'Login failed')+'</div>';
+        stage.classList.add('shake');
+        setTimeout(()=> stage.classList.remove('shake'),360);
+      }
+
+    } catch(err){
+      msg.innerHTML = '<div class="error">Network error</div>';
+      stage.classList.add('shake');
+      setTimeout(()=> stage.classList.remove('shake'),360);
+
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+
+    return false;
+  }
+</script>
+
+</body>
+</html>
